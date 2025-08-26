@@ -1,75 +1,3 @@
-Holaa, ayúdame con lo siguiente por favor: Somos un grupo de 6 estudiantes de la carrera de Ingeniería de Sistemas de una Universidad de La Paz - Bolivia Queremos realizar un proyecto de pedidos para una cafetería, este proyecto queremos realizarlo con Laravel, php, laragon
-, tailwind.css, etc qusiera que me ayudes a crear la base del proyecto, algo simple que sea como la estructura, ayúdame con los comandos que debo usar también porfi, y ten en cuenta que es para lo siguiente: Y que se llame cafeteria UPDS porfi, dame algo simple y sencillo, nosotros lo iremos modificando, recuerda que estamos trabajando con la metodologia SCRUM jeje Prefiero que me pongas como Luciana no Noelia jeje y haz el sistema algo corto por favor solo sera algo basico mis amigos lo van a perfeccionar jiji dame los codigos porfi cortitos, y todo con Bs. toma en cuenta que es en La Paz Bolivia jeje
-Dame todos los comandos para crear migraciones, seeders, models, views, etc, y al final explicame como lo puedo poner el github por favor paso a paso
-Recuerda que para el lunes debo hacer la User Stories: US-001, 002, 003 y 004 
-Y seria genial, si pudiese registrarme con Google, también, quisiera que se mande una verificación al correo registrado al momento de registrarse, para mas seguridad porfi, y hazlo con Emojis, y algo que parezca Cafetería porfi jsjs
-Graciaaas! confio en ti 🥺❤️
-
-¡Hola! Te voy a ayudar a crear la base del proyecto "Cafetería UPDS" paso a paso. Como Scrum Master que eres, Luciana, vamos a hacer algo funcional y bien estructurado 😊☕
-
-Ahora te voy a crear los archivos específicos que necesitas para que el proyecto funcione básicamente:
-
-Continuar
-
-Continuar
-
-Super!, ahora quisiera que haya roles por defecto cualquiera que cree o se registre, sera un cliente(estudiante) pero por defecto debe existir un acceso para Un Administrador de la cafetería universitaria y un acceso para la cocinera o cocinero, quien sera la/el que marque los pedidos como entregados, etc, etc porfi
-
-¡Perfecto! Vamos a implementar un sistema de roles completo para Cafetería UPDS. Te voy a crear todo lo necesario para manejar roles de Estudiante, Administrador y Cocinero/a 👨‍🍳👩‍💼
-
-Continuar
-
-no tengo:
-// Agregar a app/Http/Kernel.php en $routeMiddleware:
-/*
-'role' => \App\Http\Middleware\RoleMiddleware::class,
-'permission' => \App\Http\Middleware\PermissionMiddleware::class,
-*/
-
-¡Tienes razón! En las versiones más recientes de Laravel, el archivo Kernel.php ha cambiado. Te voy a dar la configuración correcta para registrar los middleware:
-
-¡Perfecto, Luciana! 🎉 Ya tienes un sistema de roles completo para Cafetería UPDS.
-🔥 Lo que acabas de conseguir:
-✅ 3 Roles Definidos:
-
-    🎓 Estudiante (cualquiera que se registre)
-    👨‍🍳 Personal de Cocina (maneja pedidos)
-    👨‍💼 Administrador (control total)
-
-✅ User Stories Cubiertas:
-
-    US-001 ✨ Sistema de registro/login (con Google + verificación email)
-    US-002 🍽️ Visualizar menú diario
-    US-003 🛒 Crear pedido
-    US-004 ⏰ Programar pedido
-
-✅ Dashboards Específicos:
-
-    Estudiantes: Dashboard con estadísticas personales
-    Cocina: Panel en tiempo real para gestionar pedidos
-    Admin: Panel completo con reportes y gestión
-
-🚀 Próximos Pasos:
-
-    Ejecutar todos los comandos de la guía
-    Probar con las credenciales que te di
-    Verificar que cada rol funciona correctamente
-    Personalizar según necesiten para el Sprint
-
-¡Tu equipo va a estar súper impresionado! 😎 El sistema ya maneja automáticamente:
-
-    ✅ Registro con verificación de email
-    ✅ Login con Google
-    ✅ Redirección automática según rol
-    ✅ Permisos y restricciones
-    ✅ Dashboard en tiempo real para cocina
-    ✅ Gestión completa de pedidos
-
-¿Quieres que ajustemos algo más o tienes alguna duda específica para el lunes? 🤔
-Esta conversación ha alcanzado su longitud máxima.
-
-
-{{-- resources/views/admin/dashboard.blade.php --}}
 @extends('layouts.app')
 
 @section('title', 'Panel de Administración')
@@ -146,6 +74,7 @@ Esta conversación ha alcanzado su longitud máxima.
 
         <!-- Quick Actions -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- ESTE ES EL ENLACE CORREGIDO -->
             <a href="{{ route('admin.users.index') }}" 
                class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300 text-center">
                 <div class="text-4xl mb-4">👥</div>

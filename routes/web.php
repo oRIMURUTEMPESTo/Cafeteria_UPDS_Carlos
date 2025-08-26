@@ -1,5 +1,5 @@
 <?php
-// routes/web.php - ACTUALIZADO con roles
+// routes/web.php - ACTUALIZADO con cancelación de pedidos
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
@@ -53,6 +53,11 @@ Route::middleware(['auth', 'verified', 'role:student,admin'])->group(function ()
     Route::get('/pedidos/crear', [OrderController::class, 'create'])->name('orders.create');
     Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/pedidos/{order}', [OrderController::class, 'show'])->name('orders.show');
+    
+    // NUEVAS RUTAS DE CANCELACIÓN Y MODIFICACIÓN
+    Route::patch('/pedidos/{order}/cancelar', [OrderController::class, 'cancel'])->name('orders.cancel');
+    Route::get('/pedidos/{order}/editar', [OrderController::class, 'edit'])->name('orders.edit');
+    Route::patch('/pedidos/{order}', [OrderController::class, 'update'])->name('orders.update');
 });
 
 // Rutas de administración
