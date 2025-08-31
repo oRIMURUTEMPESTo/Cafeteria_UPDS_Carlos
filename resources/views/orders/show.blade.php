@@ -218,7 +218,7 @@
             </div>
         </div>
     </div>
-</div>
+</div> 
 
 <!-- Modal para ampliar imagen -->
 <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">

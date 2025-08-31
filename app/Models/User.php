@@ -6,10 +6,11 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens; // ← Actualizado
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
         'name',
@@ -44,14 +45,26 @@ class User extends Authenticatable implements MustVerifyEmail
     public function roles()
     {
         return $this->belongsToMany(Role::class, 'user_roles')
-                   ->withTimestamps()
-                   ->withPivot(['assigned_at', 'assigned_by']);
+                ->withTimestamps()
+                ->withPivot(['assigned_at', 'assigned_by']);
     }
 
     public function userRoles()
     {
         return $this->hasMany(UserRole::class);
     }
+
+    // ✅ Relación ACTUALIZADA: Items de favoritos individuales (nueva estructura)
+    public function favoriteItems()
+    {
+        return $this->hasMany(\App\Models\FavoriteItem::class);
+    }
+
+    // ❌ Comentada - relación antigua que ya no usaremos
+    // public function favoriteItems()
+    // {
+    //     return $this->hasMany(\App\Models\Favorite::class);
+    // }
 
     // Métodos de roles
     public function hasRole($role)
@@ -118,6 +131,7 @@ class User extends Authenticatable implements MustVerifyEmail
         }
         return false;
     }
+
     // Fragmento corregido de app/Models/User.php
     // MÉTODOS CORREGIDOS
     public function isStudent()

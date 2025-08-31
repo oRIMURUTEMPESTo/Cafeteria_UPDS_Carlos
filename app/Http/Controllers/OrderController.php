@@ -26,6 +26,12 @@ class OrderController extends Controller
 
     public function create()
     {
+        // VALIDAR SI LOS PEDIDOS ESTÁN PAUSADOS
+        if (!$this->ordersEnabled()) {
+            return redirect()->route('menu.index')
+                ->with('error', 'Lo sentimos, la recepción de pedidos está temporalmente pausada. Por favor, inténtalo más tarde.');
+        }
+
         $cartItems = session('cart', []);
         if (empty($cartItems)) {
             return redirect()->route('menu.index')->with('error', 'Tu carrito está vacío');
@@ -45,7 +51,6 @@ class OrderController extends Controller
                 $total += $menuItem->price * $quantity;
             }
         }
-
         return view('orders.create', compact('items', 'total'));
     }
 
@@ -54,12 +59,17 @@ class OrderController extends Controller
      */
     public function showPayment()
     {
+        // VALIDAR SI LOS PEDIDOS ESTÁN PAUSADOS
+        if (!$this->ordersEnabled()) {
+            return redirect()->route('menu.index')
+                ->with('error', 'Lo sentimos, la recepción de pedidos está temporalmente pausada. Por favor, inténtalo más tarde.');
+        }
+
         $cart = session('cart', []);
         
         if (empty($cart)) {
             return redirect()->route('menu.index')->with('error', 'Tu carrito está vacío');
         }
-
         // Transformar el carrito al formato esperado por la vista
         $cartItems = [];
         $total = 0;
@@ -75,14 +85,11 @@ class OrderController extends Controller
                 $total += $menuItem->price * $quantity;
             }
         }
-
         // Guardar el carrito transformado en la sesión temporalmente para la vista
         session(['cart_formatted' => $cartItems]);
         session(['cart_total' => $total]);
-
         return view('orders.payment');
     }
-
 
     public function show(Order $order)
     {
@@ -96,6 +103,13 @@ class OrderController extends Controller
 
     public function store(Request $request)
     {
+        // VALIDAR SI LOS PEDIDOS ESTÁN PAUSADOS - VALIDACIÓN PRINCIPAL
+        if (!$this->ordersEnabled()) {
+            return redirect()->route('menu.index')
+                ->with('error', 'Lo sentimos, la recepción de pedidos está temporalmente pausada por parte de la cocina. Por favor, inténtalo más tarde.')
+                ->withInput();
+        }
+
         // Validación actualizada
         $request->validate([
             'nit' => 'required|string|regex:/^[0-9]+$/',
@@ -135,13 +149,11 @@ class OrderController extends Controller
                     $total += $menuItem->price * $quantity;
                 }
             }
-
             // Subir comprobante
             $comprobantePath = null;
             if ($request->hasFile('comprobante')) {
                 $comprobantePath = $request->file('comprobante')->store('comprobantes', 'public');
             }
-
             // Crear pedido con campos correctos
             $order = Order::create([
                 'user_id' => auth()->id(),
@@ -157,36 +169,54 @@ class OrderController extends Controller
                 'comentarios' => $request->comentarios,
                 'order_number' => 'ORD-' . time() . '-' . auth()->id(),
             ]);
-
             // Crear items del pedido con campos correctos
             foreach ($cart as $id => $quantity) {
                 $menuItem = MenuItem::find($id);
                 if ($menuItem) {
-
                     OrderItem::create([
                         'order_id' => $order->id,
                         'menu_item_id' => $id,
                         'quantity' => $quantity,
                         'unit_price' => $menuItem->price,
-                        'total_price' => $menuItem->price * $quantity, // <- Este cambio
+                        'total_price' => $menuItem->price * $quantity,
                     ]);
                 }
             }
-
             // Limpiar carrito y datos temporales
             session()->forget(['cart', 'cart_formatted', 'cart_total']);
-
             DB::commit();
-
             return redirect()->route('orders.show', $order)
                         ->with('success', 'Pedido creado exitosamente! Estamos verificando tu pago.');
-
         } catch (\Exception $e) {
             DB::rollback();
             return redirect()->back()
                         ->with('error', 'Error al procesar el pedido: ' . $e->getMessage())
                         ->withInput();
         }
+    }
+
+    /**
+     * Verificar si los pedidos están habilitados
+     */
+    private function ordersEnabled()
+    {
+        // Primero verificar cache
+        $cached = cache('kitchen.orders_enabled');
+        if ($cached !== null) {
+            return $cached;
+        }
+        
+        // Si no hay cache, verificar base de datos
+        $setting = DB::table('system_settings')
+            ->where('key', 'kitchen_orders_enabled')
+            ->first();
+            
+        $enabled = $setting ? json_decode($setting->value, true) : true;
+        
+        // Guardar en cache para próximas consultas
+        cache(['kitchen.orders_enabled' => $enabled], now()->addHours(1));
+        
+        return $enabled;
     }
 
     /**
@@ -299,6 +329,11 @@ class OrderController extends Controller
     // Métodos existentes del carrito
     public function addToCart(Request $request, MenuItem $menuItem)
     {
+        // VALIDAR SI LOS PEDIDOS ESTÁN PAUSADOS
+        if (!$this->ordersEnabled()) {
+            return back()->with('error', 'Los pedidos están pausados temporalmente. No se pueden agregar productos al carrito.');
+        }
+
         $request->validate([
             'quantity' => 'required|integer|min:1|max:10'
         ]);

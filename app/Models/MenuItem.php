@@ -48,4 +48,16 @@ class MenuItem extends Model
     {
         return 'Bs. ' . number_format($this->price, 2);
     }
+    public function isLowStock()
+    {
+        return $this->available_quantity <= 5 && $this->is_available;
+    }
+
+    public function getStockStatusAttribute()
+    {
+        if (!$this->is_available) return 'agotado';
+        if ($this->available_quantity <= 5) return 'bajo';
+        if ($this->available_quantity <= 10) return 'medio';
+        return 'alto';
+    }
 }

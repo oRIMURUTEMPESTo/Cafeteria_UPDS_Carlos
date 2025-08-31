@@ -33,6 +33,23 @@
                     <x-input-error :messages="$errors->get('student_code')" class="mt-2" />
                 </div>
 
+                <!-- Carrera -->
+                <div class="mt-4">
+                    <x-input-label for="carrera" :value="__('Carrera')" />
+                    <select id="carrera" name="carrera" class="block mt-1 w-full border-gray-300 rounded-md shadow-sm" required>
+                        <option value="">Selecciona tu carrera</option>
+                        <option value="Ingeniería de Sistemas">Ingeniería de Sistemas</option>
+                        <option value="Ingeniería Industrial">Ingeniería Industrial</option>
+                        <option value="Ingeniería Civil">Ingeniería Civil</option>
+                        <option value="Administración de Empresas">Administración de Empresas</option>
+                        <option value="Contaduría Pública">Contaduría Pública</option>
+                        <option value="Derecho">Derecho</option>
+                        <option value="Psicología">Psicología</option>
+                        <option value="Medicina">Medicina</option>
+                    </select>
+                    <x-input-error :messages="$errors->get('carrera')" class="mt-2" />
+                </div>
+
                 <!-- Phone -->
                 <div class="mb-4">
                     <x-input-label for="phone" :value="'📱 Teléfono (Opcional)'" />

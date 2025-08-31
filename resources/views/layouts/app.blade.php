@@ -5,6 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="api-token" content="{{ auth()->user()?->createToken('spa')->plainTextToken ?? '' }}">
 
     <title>☕ Cafetería UPDS - @yield('title', 'Tu cafetería universitaria')</title>
 
@@ -14,7 +15,89 @@
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    
 </head>
+
+<!-- ✅ JAVASCRIPT CORREGIDO -->
+<script>
+@auth
+    @if(auth()->user()->role === 'student')
+        let lastCheck = null;
+        
+        // Función para verificar estado de pedidos
+        function checkOrderStatus() {
+            const url = lastCheck 
+                ? `/api/order-status-check?last_check=${encodeURIComponent(lastCheck)}`
+                : '/api/order-status-check';
+                
+            fetch(url, {
+                headers: {
+                    'Accept': 'application/json',
+                    'Authorization': `Bearer ${document.querySelector('meta[name="api-token"]')?.content || ''}`,
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                lastCheck = data.last_check;
+                
+                if (data.statusChanged && data.notifications) {
+                    data.notifications.forEach(notification => {
+                        showNotification('Cafetería UPDS', notification.message);
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error verificando estado de pedidos:', error);
+            });
+        }
+        
+        // Verificar cada minuto
+        setInterval(checkOrderStatus, 60000);
+        
+        // Verificación inicial después de 5 segundos
+        setTimeout(checkOrderStatus, 5000);
+        
+    @endif
+@endauth
+
+function showNotification(title, message) {
+    // Mostrar notificación del navegador si está permitido
+    if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, {
+            body: message,
+            icon: '/favicon.ico',
+            badge: '/favicon.ico'
+        });
+    }
+    
+    // También mostrar alerta toast en la página
+    showToast(message, 'success');
+}
+
+function showToast(message, type = 'info') {
+    // Implementar sistema de toast notifications
+    const toast = document.createElement('div');
+    toast.className = `fixed top-4 right-4 z-50 px-4 py-2 rounded-lg shadow-lg text-white ${
+        type === 'success' ? 'bg-green-500' : 
+        type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+    }`;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    // Remover después de 5 segundos
+    setTimeout(() => {
+        toast.remove();
+    }, 5000);
+}
+
+// Solicitar permisos de notificación al cargar la página
+if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+}
+</script>
+
 <body class="font-sans antialiased bg-orange-50">
     <div class="min-h-screen">
         <!-- Navigation -->
@@ -45,6 +128,10 @@
                                     <a href="{{ route('dashboard') }}" 
                                        class="text-white hover:text-orange-200 px-3 py-2 text-sm font-medium transition duration-150">
                                         🏠 Mi Dashboard
+                                    </a>
+                                    <a href="{{ route('favoriteItems.index') }}" 
+                                    class="text-white hover:text-orange-200 px-3 py-2 text-sm font-medium transition duration-150">
+                                        💖 Mis Favoritos
                                     </a>
                                 @endif
 

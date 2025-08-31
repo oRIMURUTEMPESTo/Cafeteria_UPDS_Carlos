@@ -34,7 +34,7 @@
                     </div>
                 </div>
             </div>
-
+ 
             <!-- Pending Orders -->
             <div class="bg-white rounded-lg shadow-md p-6">
                 <div class="flex items-center">

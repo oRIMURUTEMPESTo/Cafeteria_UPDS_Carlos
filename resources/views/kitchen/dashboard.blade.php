@@ -18,6 +18,30 @@
                 <div class="text-6xl opacity-20">🔥</div>
             </div>
         </div>
+        
+        <div class="mb-4">
+            @php
+                // Verificar estado actual de los pedidos
+                $ordersEnabled = cache('kitchen.orders_enabled', true);
+                if ($ordersEnabled === null) {
+                    $setting = DB::table('system_settings')
+                        ->where('key', 'kitchen_orders_enabled')
+                        ->first();
+                    $ordersEnabled = $setting ? json_decode($setting->value, true) : true;
+                }
+            @endphp
+            
+            <button id="toggleOrdersBtn" 
+                    onclick="toggleOrders()" 
+                    class="px-4 py-2 rounded-lg font-semibold transition-colors duration-200 {{ $ordersEnabled ? 'bg-red-500 hover:bg-red-600 text-white' : 'bg-green-500 hover:bg-green-600 text-white' }}">
+                <span id="btnText">{{ $ordersEnabled ? '⏸️ Pausar Pedidos' : '▶️ Reanudar Pedidos' }}</span>
+            </button>
+            
+            <!-- Mensaje de estado -->
+            <span id="statusMessage" class="ml-4 text-sm font-medium {{ $ordersEnabled ? 'text-green-600' : 'text-red-600' }}">
+                {{ $ordersEnabled ? '✅ Gestión de pedidos activa' : '⏸️ Gestión de pedidos pausada' }}
+            </span>
+        </div>
 
         <!-- Stats Row -->
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
@@ -217,6 +241,67 @@
         </div>
     </div>
 </div>
+
+<!-- JavaScript para el toggle -->
+<script>
+    let ordersEnabled = {{ $ordersEnabled ? 'true' : 'false' }};
+    
+    function toggleOrders() {
+        const newStatus = !ordersEnabled;
+        const btn = document.getElementById('toggleOrdersBtn');
+        const btnText = document.getElementById('btnText');
+        const statusMessage = document.getElementById('statusMessage');
+        
+        // Deshabilitar botón mientras se procesa
+        btn.disabled = true;
+        btnText.textContent = '⏳ Procesando...';
+        
+        fetch('/kitchen/toggle-pedidos', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ enabled: newStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                ordersEnabled = data.orders_enabled;
+                
+                // Actualizar botón
+                if (ordersEnabled) {
+                    btn.className = 'px-4 py-2 rounded-lg font-semibold transition-colors duration-200 bg-red-500 hover:bg-red-600 text-white';
+                    btnText.textContent = '⏸️ Pausar Pedidos';
+                    statusMessage.textContent = '✅ Gestión de pedidos activa';
+                    statusMessage.className = 'ml-4 text-sm font-medium text-green-600';
+                } else {
+                    btn.className = 'px-4 py-2 rounded-lg font-semibold transition-colors duration-200 bg-green-500 hover:bg-green-600 text-white';
+                    btnText.textContent = '▶️ Reanudar Pedidos';
+                    statusMessage.textContent = '⏸️ Gestión de pedidos pausada';
+                    statusMessage.className = 'ml-4 text-sm font-medium text-red-600';
+                }
+                
+                // Mostrar mensaje temporal
+                const tempMessage = document.createElement('div');
+                tempMessage.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded shadow-lg z-50';
+                tempMessage.textContent = data.message;
+                document.body.appendChild(tempMessage);
+                
+                setTimeout(() => {
+                    document.body.removeChild(tempMessage);
+                }, 3000);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error al cambiar el estado de los pedidos');
+        })
+        .finally(() => {
+            btn.disabled = false;
+        });
+    }
+</script>
 
 <!-- Auto-refresh cada 30 segundos -->
 <script>

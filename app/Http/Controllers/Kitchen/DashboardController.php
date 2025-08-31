@@ -1,12 +1,12 @@
 <?php
-namespace App\Http\Controllers\kitchen;
+namespace App\Http\Controllers\Kitchen;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\MenuItem;
 use Illuminate\Http\Request;
 
-class kitchenController extends Controller
+class DashboardController extends Controller
 {
     public function __construct()
     {
