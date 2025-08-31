@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Kitchen;
+namespace App\Http\Controllers\kitchen;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-class KitchenController extends Controller
+class kitchenController extends Controller
 {
     /**
      * Display the kitchen dashboard.

@@ -58,7 +58,7 @@ class GoogleController extends Controller
             // Redirigir según el rol
             if ($user->isAdmin()) {
                 return redirect()->route('admin.dashboard')->with('success', '🎉 ¡Bienvenido Administrador!');
-            } elseif ($user->isKitchen()) {
+            } elseif ($user->iskitchen()) {
                 return redirect()->route('kitchen.dashboard')->with('success', '🎉 ¡Bienvenido al área de cocina!');
             } else {
                 return redirect()->route('dashboard')->with('success', '🎉 ¡Bienvenido a Cafetería UPDS!');

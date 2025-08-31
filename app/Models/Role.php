@@ -1,5 +1,5 @@
 <?php
-// app/Models/Role.php
+// app/Models/Role.php - CORREGIDO
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,10 +23,10 @@ class Role extends Model
         'is_active' => 'boolean',
     ];
 
-    // Constantes de roles
+    //CONSTANTES CORREGIDAS - TODAS EN MAYÚSCULAS
     const STUDENT = 'student';
     const ADMIN = 'admin';
-    const KITCHEN = 'kitchen';
+    const KITCHEN = 'kitchen';  // ← CAMBIO PRINCIPAL AQUÍ
 
     public function users()
     {

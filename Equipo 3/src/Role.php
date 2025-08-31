@@ -26,7 +26,7 @@ class Role extends Model
     // Constantes de roles
     const STUDENT = 'student';
     const ADMIN = 'admin';
-    const KITCHEN = 'kitchen';
+    const kitchen = 'kitchen';
 
     public function users()
     {

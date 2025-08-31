@@ -59,7 +59,7 @@
                                     </a>
                                 @endif
 
-                                @if(Auth::user()->isKitchen() || Auth::user()->isAdmin())
+                                @if(Auth::user()->iskitchen() || Auth::user()->isAdmin())
                                     <a href="{{ route('kitchen.dashboard') }}" 
                                        class="text-white hover:text-orange-200 px-3 py-2 text-sm font-medium transition duration-150">
                                         👨‍🍳 Cocina
@@ -168,7 +168,7 @@
                             </a>
                         @endif
 
-                        @if(Auth::user()->isKitchen())
+                        @if(Auth::user()->iskitchen())
                             <a href="{{ route('kitchen.dashboard') }}" 
                                class="text-white hover:text-orange-200 block px-3 py-2 text-base font-medium">
                                 👨‍🍳 Cocina
@@ -208,7 +208,7 @@
                 <div class="bg-blue-600 text-white text-center py-2 text-sm">
                     👨‍💼 Modo Administrador - Acceso completo al sistema
                 </div>
-            @elseif(Auth::user()->isKitchen())
+            @elseif(Auth::user()->iskitchen())
                 <div class="bg-orange-600 text-white text-center py-2 text-sm">
                     👨‍🍳 Dashboard de Cocina - Gestión de pedidos activa
                 </div>
@@ -247,16 +247,6 @@
                     <p class="text-gray-400 mt-2">Universidad Privada Domingo Savio - La Paz, Bolivia 🇧🇴</p>
                     <p class="text-gray-400 mt-1">Horario: Lunes a Viernes 7:00 - 18:00</p>
                     <p class="text-gray-400 mt-2">📧 cafeteria@upds.edu.bo | 📞 2-2500000</p>
-                    
-                    <!-- Team Credits -->
-                    <div class="mt-4 text-sm text-gray-500">
-                        <p class="font-medium">Equipo de Desarrollo - Metodología SCRUM:</p>
-                        <p>🎯 Scrum Master: Luciana Zapana | 👩‍💻 Frontend: Camila Quispe</p>
-                        <p>⚙️ Backend: Josué Escobar & Aarón | 🎨 UX/UI: Carlos Daza | 🗄️ BD: Daher Quinteros</p>
-                        <p class="mt-2">
-                            Hecho con ❤️ por estudiantes de Ingeniería de Sistemas - Sprint {{ date('W') }}/2024
-                        </p>
-                    </div>
                 </div>
             </div>
         </footer>

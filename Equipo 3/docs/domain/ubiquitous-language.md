@@ -8,7 +8,7 @@ Solicitud completa de un estudiante que incluye items del menú, horario program
 ### 2. **Slot de Tiempo (Time Slot)**  
 Ventana de tiempo específica disponible para programar la recogida de un pedido, con duración de 15 minutos.
 
-### 3. **Cola de Cocina (Kitchen Queue)**
+### 3. **Cola de Cocina (kitchen Queue)**
 Lista ordenada de pedidos pendientes de preparación, organizados por prioridad de tiempo de entrega.
 
 ### 4. **Estado de Preparación (Preparation Status)**
@@ -23,13 +23,13 @@ Duración estimada necesaria para preparar un item específico del menú, medido
 ### 7. **Recibo Digital (Digital Receipt)**
 Comprobante electrónico enviado por email que confirma el pago y detalla el pedido realizado.
 
-### 8. **Dashboard de Cocina (Kitchen Dashboard)**
+### 8. **Dashboard de Cocina (kitchen Dashboard)**
 Panel de control donde el personal de cocina visualiza y gestiona todos los pedidos pendientes.
 
 ### 9. **Programación de Pedido (Order Scheduling)**
 Proceso donde el estudiante selecciona un horario específico para recoger su pedido.
 
-### 10. **Capacidad de Cocina (Kitchen Capacity)**
+### 10. **Capacidad de Cocina (kitchen Capacity)**
 Número máximo de pedidos que la cocina puede procesar simultáneamente sin afectar la calidad.
 
 ### 11. **Item de Menú (Menu Item)**

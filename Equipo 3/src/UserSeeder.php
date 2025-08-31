@@ -112,7 +112,7 @@ class UserSeeder extends Seeder
 
         // Obtener roles
         $adminRole = Role::where('name', Role::ADMIN)->first();
-        $kitchenRole = Role::where('name', Role::KITCHEN)->first();
+        $kitchenRole = Role::where('name', Role::kitchen)->first();
         $studentRole = Role::where('name', Role::STUDENT)->first();
 
         // Asignar roles

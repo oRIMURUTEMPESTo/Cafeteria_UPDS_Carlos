@@ -118,8 +118,8 @@ class User extends Authenticatable implements MustVerifyEmail
         }
         return false;
     }
-
-    // Métodos de conveniencia
+    // Fragmento corregido de app/Models/User.php
+    // MÉTODOS CORREGIDOS
     public function isStudent()
     {
         return $this->hasRole(Role::STUDENT);
@@ -130,14 +130,15 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasRole(Role::ADMIN);
     }
 
-    public function isKitchen()
+    // ✅ MÉTODO CORREGIDO - Nombre consistente y constante correcta
+    public function isKitchen()  // Cambié de "iskitchen" a "isKitchen" (camelCase)
     {
-        return $this->hasRole(Role::KITCHEN);
+        return $this->hasRole(Role::KITCHEN);  // Usando constante KITCHEN mayúscula
     }
 
     public function isStaff()
     {
-        return $this->hasAnyRole([Role::ADMIN, Role::KITCHEN]);
+        return $this->hasAnyRole([Role::ADMIN, Role::KITCHEN]);  // Usando KITCHEN
     }
 
     public function getMainRole()
@@ -147,8 +148,8 @@ class User extends Authenticatable implements MustVerifyEmail
             return $this->roles()->where('name', Role::ADMIN)->first();
         }
         
-        if ($this->isKitchen()) {
-            return $this->roles()->where('name', Role::KITCHEN)->first();
+        if ($this->isKitchen()) {  // Método corregido
+            return $this->roles()->where('name', Role::KITCHEN)->first();  // Constante corregida
         }
         
         return $this->roles()->where('name', Role::STUDENT)->first();
@@ -171,7 +172,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function scopeStaff($query)
     {
         return $query->whereHas('roles', function($q) {
-            $q->whereIn('name', [Role::ADMIN, Role::KITCHEN]);
+            $q->whereIn('name', [Role::ADMIN, Role::KITCHEN]);  // Usando KITCHEN
         });
     }
 

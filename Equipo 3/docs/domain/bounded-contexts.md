@@ -20,11 +20,11 @@
 
 ### Límites del Contexto
 - NO maneja pagos (delegado a Payment Context)
-- NO maneja inventario (delegado a Kitchen Context)
+- NO maneja inventario (delegado a kitchen Context)
 
 ---
 
-## 2. Contexto de Cocina (Kitchen Operations)
+## 2. Contexto de Cocina (kitchen Operations)
 
 ### Responsabilidades  
 - Dashboard de operaciones de cocina
@@ -33,9 +33,9 @@
 - Control de capacidad de producción
 
 ### Entidades Principales
-- **KitchenQueue**: Cola de pedidos para preparación
+- **kitchenQueue**: Cola de pedidos para preparación
 - **PreparationTime**: Tiempos estimados por item
-- **KitchenCapacity**: Control de carga de trabajo
+- **kitchenCapacity**: Control de carga de trabajo
 
 ### Reglas de Negocio
 - Pedidos ordenados por tiempo de entrega programado
@@ -78,5 +78,5 @@
         |                              |
         |                              |
         v                              v
-[Kitchen Operations] <--paymentConfirmed-- [Payment Processing]
+[kitchen Operations] <--paymentConfirmed-- [Payment Processing]
 ```

@@ -1,5 +1,5 @@
 <?php
-// routes/web.php - ACTUALIZADO con cancelación de pedidos
+// routes/web.php - ACTUALIZADO con pago QR
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
@@ -7,7 +7,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Kitchen\KitchenController;
+use App\Http\Controllers\kitchen\kitchenController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Página principal - redirigir según rol
+// PÁGINA PRINCIPAL CORREGIDA
 Route::get('/', function () {
     if (auth()->check()) {
         $user = auth()->user();
@@ -51,10 +51,14 @@ Route::middleware(['auth', 'verified', 'role:student,admin'])->group(function ()
     // Pedidos
     Route::get('/pedidos', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/pedidos/crear', [OrderController::class, 'create'])->name('orders.create');
+    
+    // ✅ NUEVA RUTA: Página de pago QR
+    Route::get('/pedidos/pago', [OrderController::class, 'showPayment'])->name('orders.payment');
+    
     Route::post('/pedidos', [OrderController::class, 'store'])->name('orders.store');
     Route::get('/pedidos/{order}', [OrderController::class, 'show'])->name('orders.show');
     
-    // NUEVAS RUTAS DE CANCELACIÓN Y MODIFICACIÓN
+    // Rutas de cancelación y modificación
     Route::patch('/pedidos/{order}/cancelar', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::get('/pedidos/{order}/editar', [OrderController::class, 'edit'])->name('orders.edit');
     Route::patch('/pedidos/{order}', [OrderController::class, 'update'])->name('orders.update');
@@ -76,13 +80,17 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     
     // Todos los pedidos
     Route::get('/pedidos', [OrderController::class, 'allOrders'])->name('orders.index');
+    
+    // ✅ NUEVAS RUTAS ADMIN: Verificación de pagos
+    Route::patch('/pedidos/{order}/verificar-pago', [OrderController::class, 'verifyPayment'])->name('orders.verify-payment');
+    Route::patch('/pedidos/{order}/rechazar-pago', [OrderController::class, 'rejectPayment'])->name('orders.reject-payment');
 });
 
 // Rutas de cocina
 Route::middleware(['auth', 'role:kitchen,admin'])->prefix('kitchen')->name('kitchen.')->group(function () {
-    Route::get('/dashboard', [KitchenController::class, 'dashboard'])->name('dashboard');
-    Route::patch('/pedidos/{order}/estado', [KitchenController::class, 'updateOrderStatus'])->name('orders.update-status');
-    Route::patch('/items/{menuItem}/disponibilidad', [KitchenController::class, 'updateItemAvailability'])->name('items.update-availability');
+    Route::get('/dashboard', [kitchenController::class, 'dashboard'])->name('dashboard');
+    Route::patch('/pedidos/{order}/estado', [kitchenController::class, 'updateOrderStatus'])->name('orders.update-status');
+    Route::patch('/items/{menuItem}/disponibilidad', [kitchenController::class, 'updateItemAvailability'])->name('items.update-availability');
 });
 
 // Rutas de autenticación con Google

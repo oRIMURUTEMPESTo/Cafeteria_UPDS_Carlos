@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
@@ -25,10 +24,19 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request): RedirectResponse
     {
         $request->authenticate();
-
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        // ✅ LÓGICA DE REDIRECCIÓN PERSONALIZADA SEGÚN ROL
+        $user = Auth::user();
+        
+        if ($user->isAdmin()) {
+            return redirect()->intended(route('admin.dashboard'));
+        } elseif ($user->isKitchen()) {
+            return redirect()->intended(route('kitchen.dashboard'));
+        } else {
+            // Para estudiantes y cualquier otro rol
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
     }
 
     /**
@@ -37,9 +45,7 @@ class AuthenticatedSessionController extends Controller
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
-
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
         return redirect('/');

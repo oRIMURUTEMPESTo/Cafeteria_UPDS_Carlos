@@ -1,5 +1,5 @@
 <?php
-// app/Http/Controllers/OrderController.php
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
@@ -8,6 +8,7 @@ use App\Models\MenuItem;
 use App\Models\OrderItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 
 class OrderController extends Controller
@@ -27,7 +28,7 @@ class OrderController extends Controller
     {
         $cartItems = session('cart', []);
         if (empty($cartItems)) {
-            return redirect()->route('menu.index')->with('error', '🛒 Tu carrito está vacío');
+            return redirect()->route('menu.index')->with('error', 'Tu carrito está vacío');
         }
 
         $total = 0;
@@ -48,61 +49,144 @@ class OrderController extends Controller
         return view('orders.create', compact('items', 'total'));
     }
 
-    public function store(Request $request)
+    /**
+     * Mostrar la página de pago por QR
+     */
+    public function showPayment()
     {
-        $request->validate([
-            'special_notes' => 'nullable|string|max:500',
-            'scheduled_for' => 'nullable|date|after:now'
-        ]);
-
-        $cartItems = session('cart', []);
+        $cart = session('cart', []);
         
-        if (empty($cartItems)) {
-            return redirect()->route('menu.index')->with('error', '🛒 Tu carrito está vacío');
+        if (empty($cart)) {
+            return redirect()->route('menu.index')->with('error', 'Tu carrito está vacío');
         }
 
-        DB::transaction(function () use ($request, $cartItems) {
-            $order = Order::create([
-                'order_number' => Order::generateOrderNumber(),
-                'user_id' => Auth::id(),
-                'total_amount' => 0,
-                'status' => 'pending',
-                'special_notes' => $request->special_notes,
-                'scheduled_for' => $request->scheduled_for,
-            ]);
-
-            $total = 0;
-            
-            foreach ($cartItems as $itemId => $quantity) {
-                $menuItem = MenuItem::find($itemId);
-                if ($menuItem && $menuItem->is_available && $menuItem->available_quantity >= $quantity) {
-                    $subtotal = $menuItem->price * $quantity;
-                    
-                    OrderItem::create([
-                        'order_id' => $order->id,
-                        'menu_item_id' => $menuItem->id,
-                        'quantity' => $quantity,
-                        'unit_price' => $menuItem->price,
-                        'total_price' => $subtotal,
-                    ]);
-
-                    // Actualizar cantidad disponible
-                    $menuItem->decrement('available_quantity', $quantity);
-                    $total += $subtotal;
-                }
+        // Transformar el carrito al formato esperado por la vista
+        $cartItems = [];
+        $total = 0;
+        
+        foreach ($cart as $itemId => $quantity) {
+            $menuItem = MenuItem::find($itemId);
+            if ($menuItem && $menuItem->is_available) {
+                $cartItems[$itemId] = [
+                    'name' => $menuItem->name,
+                    'quantity' => $quantity,
+                    'price' => $menuItem->price,
+                ];
+                $total += $menuItem->price * $quantity;
             }
+        }
 
-            $order->update(['total_amount' => $total]);
-            session()->forget('cart');
-        });
+        // Guardar el carrito transformado en la sesión temporalmente para la vista
+        session(['cart_formatted' => $cartItems]);
+        session(['cart_total' => $total]);
 
-        return redirect()->route('orders.index')->with('success', '🎉 ¡Pedido creado exitosamente!');
+        return view('orders.payment');
     }
+
 
     public function show(Order $order)
     {
-        $this->authorize('view', $order);
+        // Verificar manualmente que el pedido pertenece al usuario actual
+        if ($order->user_id !== auth()->id()) {
+            abort(403, 'No tienes permiso para ver este pedido.');
+        }
+        
         return view('orders.show', compact('order'));
+    }
+
+    public function store(Request $request)
+    {
+        // Validación actualizada
+        $request->validate([
+            'nit' => 'required|string|regex:/^[0-9]+$/',
+            'nombre' => 'required|string|regex:/^[A-Za-zÁÉÍÓÚáéíóúÑñ ]+$/',
+            'comprobante' => 'required|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'special_notes' => 'nullable|string|max:500',
+            'scheduled_for' => 'nullable|date|after:' . now()->addMinutes(30)->format('Y-m-d H:i:s'),
+            'comentarios' => 'nullable|string|max:500'
+        ], [
+            'nit.required' => 'El NIT/CI es obligatorio',
+            'nit.regex' => 'El NIT/CI solo puede contener números',
+            'nombre.required' => 'El nombre es obligatorio',
+            'nombre.regex' => 'El nombre solo puede contener letras y espacios',
+            'comprobante.required' => 'El comprobante de pago es obligatorio',
+            'comprobante.image' => 'El comprobante debe ser una imagen',
+            'comprobante.mimes' => 'Solo se permiten archivos JPG, PNG, GIF',
+            'comprobante.max' => 'La imagen no puede ser mayor a 2MB',
+            'scheduled_for.after' => 'La fecha programada debe ser al menos 30 minutos después de ahora',
+            'special_notes.max' => 'Las notas especiales no pueden exceder 500 caracteres',
+            'comentarios.max' => 'Los comentarios no pueden exceder 500 caracteres'
+        ]);
+
+        $cart = session('cart', []);
+        
+        if (empty($cart)) {
+            return redirect()->route('menu.index')->with('error', 'Tu carrito está vacío');
+        }
+
+        DB::beginTransaction();
+        
+        try {
+            // Calcular total
+            $total = 0;
+            foreach ($cart as $id => $quantity) {
+                $menuItem = MenuItem::find($id);
+                if ($menuItem) {
+                    $total += $menuItem->price * $quantity;
+                }
+            }
+
+            // Subir comprobante
+            $comprobantePath = null;
+            if ($request->hasFile('comprobante')) {
+                $comprobantePath = $request->file('comprobante')->store('comprobantes', 'public');
+            }
+
+            // Crear pedido con campos correctos
+            $order = Order::create([
+                'user_id' => auth()->id(),
+                'total_amount' => $total,
+                'status' => 'pending',
+                'payment_method' => 'qr',
+                'payment_status' => 'pending',
+                'nit' => $request->nit,
+                'nombre_factura' => $request->nombre,
+                'comprobante_pago' => $comprobantePath,
+                'special_notes' => $request->special_notes,
+                'scheduled_for' => $request->scheduled_for,
+                'comentarios' => $request->comentarios,
+                'order_number' => 'ORD-' . time() . '-' . auth()->id(),
+            ]);
+
+            // Crear items del pedido con campos correctos
+            foreach ($cart as $id => $quantity) {
+                $menuItem = MenuItem::find($id);
+                if ($menuItem) {
+
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'menu_item_id' => $id,
+                        'quantity' => $quantity,
+                        'unit_price' => $menuItem->price,
+                        'total_price' => $menuItem->price * $quantity, // <- Este cambio
+                    ]);
+                }
+            }
+
+            // Limpiar carrito y datos temporales
+            session()->forget(['cart', 'cart_formatted', 'cart_total']);
+
+            DB::commit();
+
+            return redirect()->route('orders.show', $order)
+                        ->with('success', 'Pedido creado exitosamente! Estamos verificando tu pago.');
+
+        } catch (\Exception $e) {
+            DB::rollback();
+            return redirect()->back()
+                        ->with('error', 'Error al procesar el pedido: ' . $e->getMessage())
+                        ->withInput();
+        }
     }
 
     /**
@@ -110,40 +194,34 @@ class OrderController extends Controller
      */
     public function cancel(Order $order)
     {
-        // Verificar que el pedido pertenece al usuario autenticado
         if ($order->user_id !== auth()->id()) {
             abort(403, 'No tienes permiso para cancelar este pedido.');
         }
 
-        // Verificar que el pedido se puede cancelar
         if (!in_array($order->status, ['pending', 'confirmed'])) {
             return redirect()->back()->with('error', 
-                '❌ Este pedido no se puede cancelar porque ya está en estado: ' . ucfirst($order->status));
+                'Este pedido no se puede cancelar porque ya está en estado: ' . ucfirst($order->status));
         }
 
-        // Si es un pedido programado, verificar que falten más de 30 minutos
         if ($order->scheduled_for) {
             $minutesUntilScheduled = $order->scheduled_for->diffInMinutes(now());
             
             if ($minutesUntilScheduled <= 30) {
                 return redirect()->back()->with('error', 
-                    '⏰ No se puede cancelar el pedido porque faltan menos de 30 minutos para la hora programada.');
+                    'No se puede cancelar el pedido porque faltan menos de 30 minutos para la hora programada.');
             }
         } else {
-            // Para pedidos inmediatos, solo se pueden cancelar si están pendientes
             if ($order->status !== 'pending') {
                 return redirect()->back()->with('error', 
-                    '❌ No se puede cancelar el pedido porque ya fue confirmado.');
+                    'No se puede cancelar el pedido porque ya fue confirmado.');
             }
         }
 
         DB::transaction(function () use ($order) {
-            // Devolver el stock a los productos
             foreach ($order->orderItems as $orderItem) {
                 $orderItem->menuItem->increment('available_quantity', $orderItem->quantity);
             }
 
-            // Actualizar el estado del pedido
             $order->update([
                 'status' => 'cancelled',
                 'cancelled_at' => now(),
@@ -152,7 +230,7 @@ class OrderController extends Controller
         });
 
         return redirect()->route('orders.index')->with('success', 
-            '✅ Pedido cancelado exitosamente. El stock ha sido restaurado.');
+            'Pedido cancelado exitosamente. El stock ha sido restaurado.');
     }
 
     /**
@@ -160,24 +238,21 @@ class OrderController extends Controller
      */
     public function edit(Order $order)
     {
-        // Verificar que el pedido pertenece al usuario autenticado
         if ($order->user_id !== auth()->id()) {
             abort(403, 'No tienes permiso para modificar este pedido.');
         }
 
-        // Verificar que el pedido se puede modificar
         if (!in_array($order->status, ['pending', 'confirmed'])) {
             return redirect()->back()->with('error', 
-                '❌ Este pedido no se puede modificar porque está en estado: ' . ucfirst($order->status));
+                'Este pedido no se puede modificar porque está en estado: ' . ucfirst($order->status));
         }
 
-        // Si es un pedido programado, verificar que falten más de 30 minutos
         if ($order->scheduled_for) {
             $minutesUntilScheduled = $order->scheduled_for->diffInMinutes(now());
             
             if ($minutesUntilScheduled <= 30) {
                 return redirect()->back()->with('error', 
-                    '⏰ No se puede modificar el pedido porque faltan menos de 30 minutos para la hora programada.');
+                    'No se puede modificar el pedido porque faltan menos de 30 minutos para la hora programada.');
             }
         }
 
@@ -189,21 +264,20 @@ class OrderController extends Controller
      */
     public function update(Request $request, Order $order)
     {
-        // Similar validación que en edit()
         if ($order->user_id !== auth()->id()) {
             abort(403);
         }
 
         if (!in_array($order->status, ['pending', 'confirmed'])) {
             return redirect()->back()->with('error', 
-                '❌ Este pedido no se puede modificar.');
+                'Este pedido no se puede modificar.');
         }
 
         if ($order->scheduled_for) {
             $minutesUntilScheduled = $order->scheduled_for->diffInMinutes(now());
             if ($minutesUntilScheduled <= 30) {
                 return redirect()->back()->with('error', 
-                    '⏰ No se puede modificar el pedido porque faltan menos de 30 minutos.');
+                    'No se puede modificar el pedido porque faltan menos de 30 minutos.');
             }
         }
 
@@ -215,11 +289,11 @@ class OrderController extends Controller
         $order->update([
             'scheduled_for' => $request->scheduled_for ? Carbon::parse($request->scheduled_for) : null,
             'special_notes' => $request->special_notes,
-            'status' => 'pending', // Volver a estado pendiente para re-confirmación
+            'status' => 'pending',
         ]);
 
         return redirect()->route('orders.index')->with('success', 
-            '✅ Pedido modificado exitosamente. Será re-confirmado por la cafetería.');
+            'Pedido modificado exitosamente. Será re-confirmado por la cafetería.');
     }
 
     // Métodos existentes del carrito
@@ -230,7 +304,7 @@ class OrderController extends Controller
         ]);
 
         if (!$menuItem->is_available || $menuItem->available_quantity < $request->quantity) {
-            return back()->with('error', '❌ Producto no disponible en la cantidad solicitada');
+            return back()->with('error', 'Producto no disponible en la cantidad solicitada');
         }
 
         $cart = session('cart', []);
@@ -238,13 +312,13 @@ class OrderController extends Controller
         $newQuantity = $currentQuantity + $request->quantity;
 
         if ($newQuantity > $menuItem->available_quantity) {
-            return back()->with('error', '❌ No hay suficiente stock disponible');
+            return back()->with('error', 'No hay suficiente stock disponible');
         }
 
         $cart[$menuItem->id] = $newQuantity;
         session(['cart' => $cart]);
 
-        return back()->with('success', "🛒 {$menuItem->name} agregado al carrito");
+        return back()->with('success', "{$menuItem->name} agregado al carrito");
     }
 
     public function removeFromCart(MenuItem $menuItem)
@@ -253,7 +327,7 @@ class OrderController extends Controller
         unset($cart[$menuItem->id]);
         session(['cart' => $cart]);
 
-        return back()->with('success', '🗑️ Producto eliminado del carrito');
+        return back()->with('success', 'Producto eliminado del carrito');
     }
 
     /**

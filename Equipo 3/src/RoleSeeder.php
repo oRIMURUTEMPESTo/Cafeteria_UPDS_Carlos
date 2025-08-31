@@ -45,7 +45,7 @@ class RoleSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'name' => Role::KITCHEN,
+                'name' => Role::kitchen,
                 'display_name' => 'Personal de Cocina',
                 'description' => 'Personal encargado de preparar y gestionar pedidos',
                 'icon' => '👨‍🍳',

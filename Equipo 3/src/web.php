@@ -7,7 +7,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Kitchen\KitchenController;
+use App\Http\Controllers\kitchen\kitchenController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,7 +22,7 @@ Route::get('/', function () {
         $user = auth()->user();
         if ($user->isAdmin()) {
             return redirect()->route('admin.dashboard');
-        } elseif ($user->isKitchen()) {
+        } elseif ($user->iskitchen()) {
             return redirect()->route('kitchen.dashboard');
         }
         return redirect()->route('dashboard');
@@ -80,9 +80,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 // Rutas de cocina
 Route::middleware(['auth', 'role:kitchen,admin'])->prefix('kitchen')->name('kitchen.')->group(function () {
-    Route::get('/dashboard', [KitchenController::class, 'dashboard'])->name('dashboard');
-    Route::patch('/pedidos/{order}/estado', [KitchenController::class, 'updateOrderStatus'])->name('orders.update-status');
-    Route::patch('/items/{menuItem}/disponibilidad', [KitchenController::class, 'updateItemAvailability'])->name('items.update-availability');
+    Route::get('/dashboard', [kitchenController::class, 'dashboard'])->name('dashboard');
+    Route::patch('/pedidos/{order}/estado', [kitchenController::class, 'updateOrderStatus'])->name('orders.update-status');
+    Route::patch('/items/{menuItem}/disponibilidad', [kitchenController::class, 'updateItemAvailability'])->name('items.update-availability');
 });
 
 // Rutas de autenticación con Google

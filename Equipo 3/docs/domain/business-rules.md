@@ -23,7 +23,7 @@
 - Pedidos solo se pueden programar en horarios de operación: 7:00 AM - 6:00 PM
 - No se aceptan pedidos para fines de semana
 
-## Contexto de Cocina (Kitchen Operations)
+## Contexto de Cocina (kitchen Operations)
 
 ### Reglas de Preparación
 **BR-006: Orden de Preparación**

@@ -18,7 +18,7 @@
   - `confirm()` - Confirmar pago
   - `receipt()` - Generar recibo digital
 
-#### KitchenController
+#### kitchenController
 - **Responsabilidad**: Dashboard de cocina (US-007)
 - **Métodos principales**:
   - `dashboard()` - Vista de pedidos pendientes
@@ -72,4 +72,4 @@
 ## Interacciones Principales
 1. **Usuario** → OrderController → SchedulingService → Order Model
 2. **Pago** → PaymentController → PaymentService → Sistema YAPE
-3. **Cocina** → KitchenController → Order Model → Dashboard View
+3. **Cocina** → kitchenController → Order Model → Dashboard View
