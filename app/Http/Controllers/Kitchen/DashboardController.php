@@ -16,17 +16,20 @@ class DashboardController extends Controller
     public function dashboard()
     {
         $pendingOrders = Order::whereIn('status', ['pending', 'confirmed'])
+                             ->where('payment_status', 'approved')
                              ->with(['user', 'orderItems.menuItem'])
                              ->orderBy('scheduled_for')
                              ->orderBy('created_at')
                              ->get();
 
         $preparingOrders = Order::where('status', 'preparing')
+                               ->where('payment_status', 'approved')
                                ->with(['user', 'orderItems.menuItem'])
                                ->orderBy('created_at')
                                ->get();
 
         $readyOrders = Order::where('status', 'ready')
+                           ->where('payment_status', 'approved')
                            ->with(['user', 'orderItems.menuItem'])
                            ->orderBy('updated_at')
                            ->get();
@@ -55,7 +58,6 @@ class DashboardController extends Controller
         $oldStatus = $order->status;
         $order->update(['status' => $request->status]);
 
-        // Log del cambio de estado
         activity()
             ->performedOn($order)
             ->by(auth()->user())

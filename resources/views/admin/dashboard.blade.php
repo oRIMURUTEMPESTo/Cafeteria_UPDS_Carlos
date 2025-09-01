@@ -9,12 +9,12 @@
         <div class="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-lg shadow-xl p-8 mb-8 text-white">
             <div class="flex items-center justify-between">
                 <div>
-                    <h1 class="text-4xl font-bold mb-2">👨‍💼 Panel de Administración</h1>
+                    <h1 class="text-4xl font-bold mb-2">Panel de Administración</h1>
                     <p class="text-blue-100 text-lg">
-                        ¡Hola {{ Auth::user()->name }}! - Cafetería UPDS
+                        Hola {{ Auth::user()->name }} - Cafetería UPDS
                     </p>
                     <p class="text-blue-100 mt-1">
-                        📅 {{ now()->locale('es')->isoFormat('dddd, D [de] MMMM [de] YYYY') }}
+                        {{ now()->locale('es')->isoFormat('dddd, D [de] MMMM [de] YYYY') }}
                     </p>
                 </div>
                 <div class="text-8xl opacity-20">📊</div>
@@ -72,14 +72,21 @@
             </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <!-- ESTE ES EL ENLACE CORREGIDO -->
+        <!-- Quick Actions - ACTUALIZADO CON VERIFICAR PAGOS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             <a href="{{ route('admin.users.index') }}" 
                class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300 text-center">
                 <div class="text-4xl mb-4">👥</div>
                 <h3 class="text-xl font-semibold text-gray-900 mb-2">Gestionar Usuarios</h3>
                 <p class="text-gray-600">Administrar estudiantes y personal</p>
+            </a>
+
+            <!-- ✅ NUEVO BOTÓN: Verificar Pagos -->
+            <a href="{{ route('admin.payments.index') }}" 
+               class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300 text-center">
+                <div class="text-4xl mb-4">💳</div>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Verificar Pagos</h3>
+                <p class="text-gray-600">Revisar comprobantes QR</p>
             </a>
 
             <a href="{{ route('kitchen.dashboard') }}" 
@@ -116,6 +123,7 @@
                                 <th class="px-4 py-2 text-left text-sm font-medium text-gray-900">Pedido</th>
                                 <th class="px-4 py-2 text-left text-sm font-medium text-gray-900">Cliente</th>
                                 <th class="px-4 py-2 text-left text-sm font-medium text-gray-900">Estado</th>
+                                <th class="px-4 py-2 text-left text-sm font-medium text-gray-900">Pago</th>
                                 <th class="px-4 py-2 text-left text-sm font-medium text-gray-900">Total</th>
                                 <th class="px-4 py-2 text-left text-sm font-medium text-gray-900">Fecha</th>
                             </tr>
@@ -147,6 +155,26 @@
                                             @case('ready')
                                                 <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">
                                                     🎉 Listo
+                                                </span>
+                                                @break
+                                        @endswitch
+                                    </td>
+                                    <!-- ✅ NUEVA COLUMNA: Estado del Pago -->
+                                    <td class="px-4 py-3 text-sm">
+                                        @switch($order->payment_status)
+                                            @case('pending')
+                                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">
+                                                    💳 Pendiente
+                                                </span>
+                                                @break
+                                            @case('verified')
+                                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">
+                                                    ✅ Verificado
+                                                </span>
+                                                @break
+                                            @case('rejected')
+                                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">
+                                                    ❌ Rechazado
                                                 </span>
                                                 @break
                                         @endswitch

@@ -1,8 +1,9 @@
 <?php
-// routes/web.php - ACTUALIZADO CON FAVORITOS
+// routes/web.php - ACTUALIZADO CON FAVORITOS Y PAGOS
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController; // ✅ AÑADIR ESTA LÍNEA
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -32,7 +33,6 @@ Route::get('/', function () {
 });
 
 // Dashboard principal para estudiantes
-
 Route::get('/dashboard', function () {
     $user = auth()->user();
     $favoriteItems = $user->favoriteItems()->with('menuItem')->orderBy('created_at', 'desc')->get();
@@ -41,8 +41,6 @@ Route::get('/dashboard', function () {
         'favoriteItems' => $favoriteItems,
     ]);
 })->middleware(['auth', 'verified', 'role:student'])->name('dashboard');
-
-
 
 // Rutas del menú (públicas)
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
@@ -80,9 +78,8 @@ Route::middleware(['auth', 'verified', 'role:student,admin'])->group(function ()
     Route::get('/pedidos/{order}/editar', [OrderController::class, 'edit'])->name('orders.edit');
     Route::patch('/pedidos/{order}', [OrderController::class, 'update'])->name('orders.update');
 
-    // Reemplazar las rutas de favoritos por estas:
+    // Favoritos individuales
     Route::middleware(['auth', 'verified', 'role:student,admin'])->group(function () {
-        // Favoritos individuales
         Route::prefix('favoritos')->name('favoriteItems.')->group(function () {
             Route::get('/', [FavoriteController::class, 'index'])->name('index');
             Route::get('/cargar-todos', [FavoriteController::class, 'loadAll'])->name('load-all');
@@ -108,9 +105,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Todos los pedidos
     Route::get('/pedidos', [OrderController::class, 'allOrders'])->name('orders.index');
 
-    // Verificación de pagos
-    Route::patch('/pedidos/{order}/verificar-pago', [OrderController::class, 'verifyPayment'])->name('orders.verify-payment');
-    Route::patch('/pedidos/{order}/rechazar-pago', [OrderController::class, 'rejectPayment'])->name('orders.reject-payment');
+    // Verificación de pagos - ✅ CORREGIDO
+    Route::prefix('pagos')->name('payments.')->group(function () {
+        Route::get('/', [PaymentController::class, 'index'])->name('index');
+        Route::patch('/{order}/verificar', [PaymentController::class, 'verify'])->name('verify');
+        Route::patch('/{order}/rechazar', [PaymentController::class, 'reject'])->name('reject');
+        Route::get('/{order}/comprobante', [PaymentController::class, 'showReceipt'])->name('receipt');
+    });
 
     // Configuración del sistema
     Route::get('/configuracion', [AdminDashboardController::class, 'settings'])->name('settings');

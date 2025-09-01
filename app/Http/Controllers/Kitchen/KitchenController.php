@@ -11,29 +11,38 @@ class KitchenController extends Controller
 {
     /**
      * Display the kitchen dashboard.
-     *
-     * @return \Illuminate\Http\Response
      */
     public function dashboard()
     {
-        // Obtener pedidos por estado
+        // Pedidos pendientes de pago (para que la cocinera sepa que existen, pero NO preparar)
+        $unverifiedOrders = Order::with(['user', 'orderItems.menuItem'])
+            ->where('status', 'pending')
+            ->where('payment_status', 'pending')
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        // Pedidos listos para preparar (pago verificado)
         $pendingOrders = Order::with(['user', 'orderItems.menuItem'])
             ->where('status', 'pending')
+            ->where('payment_status', 'verified')
             ->orderBy('created_at', 'asc')
             ->get();
 
         $preparingOrders = Order::with(['user', 'orderItems.menuItem'])
             ->where('status', 'confirmed')
+            ->where('payment_status', 'verified')
             ->orderBy('created_at', 'asc')
             ->get();
 
         $readyOrders = Order::with(['user', 'orderItems.menuItem'])
             ->where('status', 'ready')
+            ->where('payment_status', 'verified')
             ->orderBy('updated_at', 'desc')
             ->get();
 
         // Calcular estadísticas
         $stats = [
+            'unverified_count' => $unverifiedOrders->count(),
             'pending_count' => $pendingOrders->count(),
             'preparing_count' => $preparingOrders->count(),
             'ready_count' => $readyOrders->count(),
@@ -41,6 +50,7 @@ class KitchenController extends Controller
         ];
 
         return view('kitchen.dashboard', compact(
+            'unverifiedOrders',
             'pendingOrders',
             'preparingOrders',
             'readyOrders',
@@ -50,10 +60,6 @@ class KitchenController extends Controller
 
     /**
      * Update order status
-     *
-     * @param Request $request
-     * @param Order $order
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function updateOrderStatus(Request $request, Order $order)
     {
@@ -61,16 +67,19 @@ class KitchenController extends Controller
             'status' => 'required|in:confirmed,ready,completed'
         ]);
 
-        $oldStatus = $order->status;
+        // Solo permitir cambiar estado si el pago está verificado
+        if ($order->payment_status !== 'verified') {
+            return redirect()->route('kitchen.dashboard')
+                ->with('error', "No puedes preparar el pedido {$order->order_number} porque el pago aún no está verificado.");
+        }
+
         $newStatus = $request->status;
 
-        // Actualizar el estado
         $order->update([
             'status' => $newStatus,
             'updated_at' => now()
         ]);
 
-        // Mensajes de éxito según el estado
         $messages = [
             'confirmed' => "Pedido {$order->order_number} confirmado y en preparación",
             'ready' => "Pedido {$order->order_number} listo para entregar",
@@ -83,10 +92,6 @@ class KitchenController extends Controller
 
     /**
      * Update menu item availability
-     *
-     * @param Request $request
-     * @param MenuItem $menuItem
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function updateItemAvailability(Request $request, $menuItem)
     {
@@ -108,9 +113,6 @@ class KitchenController extends Controller
 
     /**
      * Toggle orders acceptance (enable/disable new orders)
-     *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
      */
     public function toggleOrders(Request $request)
     {
@@ -120,10 +122,8 @@ class KitchenController extends Controller
         
         $ordersEnabled = $request->input('enabled');
         
-        // Guardar en cache para acceso rápido
         cache(['kitchen.orders_enabled' => $ordersEnabled], now()->addDays(7));
         
-        // También guardar en base de datos para persistencia
         DB::table('system_settings')->updateOrInsert(
             ['key' => 'kitchen_orders_enabled'],
             [
@@ -146,25 +146,20 @@ class KitchenController extends Controller
 
     /**
      * Check if orders are currently enabled
-     *
-     * @return bool
      */
     private function ordersEnabled()
     {
-        // Primero verificar cache
         $cached = cache('kitchen.orders_enabled');
         if ($cached !== null) {
             return $cached;
         }
         
-        // Si no hay cache, verificar base de datos
         $setting = DB::table('system_settings')
             ->where('key', 'kitchen_orders_enabled')
             ->first();
             
         $enabled = $setting ? json_decode($setting->value, true) : true;
         
-        // Guardar en cache para próximas consultas
         cache(['kitchen.orders_enabled' => $enabled], now()->addHours(1));
         
         return $enabled;
@@ -172,8 +167,6 @@ class KitchenController extends Controller
 
     /**
      * Calculate average preparation time
-     *
-     * @return string
      */
     private function calculateAveragePreparationTime()
     {
@@ -189,9 +182,8 @@ class KitchenController extends Controller
         $count = 0;
 
         foreach ($completedOrders as $order) {
-            // Calcular tiempo desde creación hasta completado
             $minutes = $order->created_at->diffInMinutes($order->updated_at);
-            if ($minutes > 0 && $minutes < 120) { // Filtrar tiempos irreales
+            if ($minutes > 0 && $minutes < 120) {
                 $totalMinutes += $minutes;
                 $count++;
             }

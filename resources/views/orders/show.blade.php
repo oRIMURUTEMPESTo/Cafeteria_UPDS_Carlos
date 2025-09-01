@@ -66,9 +66,17 @@
                             
                             <div class="flex justify-between">
                                 <span class="text-gray-600">Estado de pago:</span>
-                                <span class="font-medium {{ $order->payment_status === 'paid' ? 'text-green-600' : 'text-yellow-600' }}">
-                                    {{ $order->payment_status === 'paid' ? '✅ Pagado' : '⏳ Verificando pago' }}
-                                </span>
+                                @if($order->payment_status === 'paid')
+                                    <span class="font-medium text-green-600">✅ Pagado</span>
+                                @elseif($order->payment_status === 'pending')
+                                    <span class="font-medium text-yellow-600">⏳ Verificando pago</span>
+                                @elseif($order->payment_status === 'rejected')
+                                    <span class="font-medium text-red-600">❌ Pago rechazado</span>
+                                @elseif($order->payment_status === 'refunded')
+                                    <span class="font-medium text-blue-600">💸 Pago reembolsado</span>
+                                @else
+                                    <span class="font-medium text-gray-600">⚠️ Estado desconocido</span>
+                                @endif
                             </div>
                             
                             <div class="flex justify-between">
@@ -184,6 +192,22 @@
                             <p class="text-yellow-700 mt-1">
                                 Estamos verificando tu comprobante de pago. Te notificaremos cuando esté confirmado.
                                 El proceso puede tomar entre 5-15 minutos.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                @elseif($order->payment_status === 'rejected')
+                <div class="bg-red-50 border border-red-200 rounded-lg p-6 mb-8">
+                    <div class="flex items-center">
+                        <div class="text-red-400 mr-3">
+                            <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-5h2v2h-2v-2zm0-6h2v4h-2V7z" clip-rule="evenodd"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-medium text-red-800">Pago rechazado</h3>
+                            <p class="text-red-700 mt-1">
+                                Tu pago no fue recibido o no pudo verificarse. Por favor vuelve a intentarlo o contacta con administración.
                             </p>
                         </div>
                     </div>

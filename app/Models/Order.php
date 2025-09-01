@@ -37,7 +37,8 @@ class Order extends Model
         'cancelled_at',             // ✅ AGREGADO
         'cancellation_reason',      // ✅ AGREGADO
         'payment_verified_at',      // ✅ AGREGADO
-        'verified_by'               // ✅ AGREGADO
+        'verified_by',              // ✅ AGREGADO
+        'admin_notes'
     ];
 
     protected $casts = [

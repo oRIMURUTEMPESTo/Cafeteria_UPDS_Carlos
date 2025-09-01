@@ -376,4 +376,63 @@ class OrderController extends Controller
         
         return view('admin.orders.index', compact('orders'));
     }
+
+    /**
+     * NUEVO: Verificar pago (para admins)
+     */
+    public function verifyPayment(Request $request, Order $order)
+    {
+        if ($order->payment_status !== 'pending') {
+            return redirect()->back()
+                ->with('error', 'Este pago ya fue procesado anteriormente.');
+        }
+
+        $request->validate([
+            'admin_notes' => 'nullable|string|max:500'
+        ]);
+
+        $order->update([
+            'payment_status' => 'verified',
+            'status' => 'confirmed',
+            'payment_verified_at' => now(),
+            'verified_by' => auth()->id(),
+            'admin_notes' => $request->admin_notes
+        ]);
+
+        return redirect()->back()
+            ->with('success', "Pago verificado exitosamente para el pedido {$order->order_number}");
+    }
+
+    /**
+     * NUEVO: Rechazar pago (para admins)
+     */
+    public function rejectPayment(Request $request, Order $order)
+    {
+        if ($order->payment_status !== 'pending') {
+            return redirect()->back()
+                ->with('error', 'Este pago ya fue procesado anteriormente.');
+        }
+
+        $request->validate([
+            'rejection_reason' => 'required|string|max:500'
+        ]);
+
+        // Restaurar stock de los items
+        foreach ($order->orderItems as $orderItem) {
+            $orderItem->menuItem->increment('available_quantity', $orderItem->quantity);
+        }
+
+        $order->update([
+            'payment_status' => 'rejected',
+            'status' => 'cancelled',
+            'payment_verified_at' => now(),
+            'verified_by' => auth()->id(),
+            'admin_notes' => $request->rejection_reason,
+            'cancelled_at' => now(),
+            'cancellation_reason' => 'Pago rechazado: ' . $request->rejection_reason
+        ]);
+
+        return redirect()->back()
+            ->with('success', "Pago rechazado para el pedido {$order->order_number}. Stock restaurado.");
+    }
 }
