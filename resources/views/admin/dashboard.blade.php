@@ -96,12 +96,14 @@
                 <p class="text-gray-600">Ver estado de pedidos</p>
             </a>
 
-            <a href="{{ route('menu.index') }}" 
+            <a href="{{ route('admin.gestion.index') }}"
                class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300 text-center">
                 <div class="text-4xl mb-4">🍽️</div>
-                <h3 class="text-xl font-semibold text-gray-900 mb-2">Ver Menú</h3>
-                <p class="text-gray-600">Gestionar productos</p>
+                <h3 class="text-xl font-semibold text-gray-900 mb-2">Gestionar Menú Items</h3>
+                <p class="text-gray-600">Agregar, editar o eliminar productos individuales</p>
             </a>
+
+
         </div>
 
         <!-- Recent Orders -->

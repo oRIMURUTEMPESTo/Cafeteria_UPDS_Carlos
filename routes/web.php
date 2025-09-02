@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Kitchen\KitchenController;
 use App\Http\Controllers\FavoriteController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\MenuItemController;
+
 
 /*
 |--------------------------------------------------------------------------
@@ -45,6 +47,7 @@ Route::get('/dashboard', function () {
 // Rutas del menú (públicas)
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 Route::get('/menu/{menuItem}', [MenuController::class, 'show'])->name('menu.show');
+
 
 // Rutas de favoritos para items individuales (requieren autenticación)
 Route::middleware(['auth', 'verified', 'role:student,admin'])->group(function () {
@@ -99,8 +102,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/usuarios/{user}/remover-rol', [UserController::class, 'removeRole'])->name('users.remove-role');
 
     // Gestión de menú y categorías
-    Route::resource('categorias', CategoryController::class);
+    Route::resource('categories', CategoryController::class);
     Route::resource('menu-items', MenuController::class);
+    Route::resource('gestion', MenuItemController::class);
+    // After making these changes, run the following commands in your terminal:
+    // composer dump-autoload && php artisan route:clear
+
 
     // Todos los pedidos
     Route::get('/pedidos', [OrderController::class, 'allOrders'])->name('orders.index');
